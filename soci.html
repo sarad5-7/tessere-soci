@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>Tessere Soci</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background: #f0f0f0; }
+    .attivo { color: green; font-weight: bold; }
+    .nonattivo { color: red; font-weight: bold; }
+    .badge { display:inline-block; padding:15px 25px; border-radius:999px; color:white; font-weight:bold; margin-top:20px; font-size:20px; }
+    .ok { background:green; }
+    .no { background:red; }
+    .card { text-align:center; margin-top:100px; }
+  </style>
+</head>
+<body>
+  <h1 id="titolo">Elenco soci</h1>
+  <div id="contenuto"></div>
+
+  <!-- 🔹 ELENCO SOCI -->
+  <script type="application/json" id="soci-data">
+  [
+    { "id": "001", "nome": "Mario", "cognome": "Rossi",   "attivo": true  },
+    { "id": "002", "nome": "Luca",  "cognome": "Bianchi", "attivo": false }
+  ]
+  </script>
+
+  <script>
+    const dati = JSON.parse(document.getElementById("soci-data").textContent);
+    const params = new URLSearchParams(window.location.search);
+    const socioId = params.get("id");
+    const div = document.getElementById("contenuto");
+
+    if (socioId) {
+      // 🔹 VISTA SINGOLO SOCIO (da QR)
+      const socio = dati.find(s => s.id === socioId);
+      document.getElementById("titolo").textContent = "";
+      if (!socio) {
+        div.innerHTML = "<h2>Socio non trovato</h2>";
+      } else {
+        div.innerHTML = `
+          <div class="card">
+            <h1>${socio.nome} ${socio.cognome}</h1>
+            <p>ID: ${socio.id}</p>
+            <div class="badge ${socio.attivo ? 'ok':'no'}">
+              ${socio.attivo ? 'ATTIVO':'NON ATTIVO'}
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      // 🔹 ELENCO COMPLETO
+      let html = "<table><tr><th>ID</th><th>Nome</th><th>Cognome</th><th>Stato</th><th>QR</th></tr>";
+      dati.forEach(s => {
+        html += `
+          <tr>
+            <td>${s.id}</td>
+            <td>${s.nome}</td>
+            <td>${s.cognome}</td>
+            <td class="${s.attivo ? 'attivo':'nonattivo'}">${s.attivo ? 'ATTIVO':'NON ATTIVO'}</td>
+            <td><div id="qr-${s.id}"></div></td>
+          </tr>`;
+      });
+      html += "</table>";
+      div.innerHTML = html;
+
+      dati.forEach(s => {
+        // URL specifico con ?id=...
+        const base = window.location.href.split('#')[0].split('?')[0];
+        const url = base + "?id=" + s.id;
+
+        // Genera QR e append
+        const cella = document.getElementById("qr-"+s.id);
+        QRCode.toCanvas(url, { width: 80 }, function (err, canvas) {
+          if (!err) cella.appendChild(canvas);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
